@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# TODO: replace with your real domain
+Sitemap: https://saisravan-portfolio.vercel.app/sitemap.xml
