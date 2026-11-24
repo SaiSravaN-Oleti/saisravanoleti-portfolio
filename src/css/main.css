@@ -31,7 +31,7 @@ em { font-style: normal; }
 ::selection { background: var(--red); color: #fff; }
 :focus-visible { outline: 2px solid var(--red-hi); outline-offset: 4px; border-radius: 12px; }
 
-.label { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mute); }
+.label { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mute); }
 .label b { color: var(--red-hi); font-weight: 700; margin-right: 0.9em; }
 
 /* ───────────── liquid glass (shared recipe) ───────────── */
@@ -394,7 +394,7 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 .flip .flip-back { display: flex; align-items: stretch; padding: clamp(18px, 2vw, 26px); }
 .flip .flip-back-inner { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; max-width: none; justify-items: stretch; }
 .back-head { display: grid; gap: 4px; padding-right: 46px; }
-.back-head .label { padding-right: 0; font-size: 10px; letter-spacing: .12em; line-height: 1.5; }
+.back-head .label { padding-right: 0; font-size: 11px; letter-spacing: .12em; line-height: 1.5; }
 .back-head h4 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(18px, 1.6vw, 24px); line-height: 1.15; letter-spacing: -0.02em; }
 
 /* the cute scroller: slim glowing red thumb, soft fade where more content continues */
@@ -533,3 +533,87 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 /* gradient-filled text must not get a shadow behind it; calmer refraction brightness */
 .metrics dt, .flip-copy h3, .hero-last { text-shadow: none; }
 .metrics dt { filter: drop-shadow(0 2px 10px rgba(0,0,0,.6)); }
+
+/* ═════════ iOS-style liquid glass, pass 2 ═════════ */
+@property --ra { syntax: "<angle>"; inherits: true; initial-value: 135deg; }
+:root { --glass-rim: linear-gradient(var(--ra, 135deg), rgba(255,255,255,.95) 0%, rgba(255,255,255,.2) 18%, rgba(255,255,255,0) 46%, rgba(255,190,196,.2) 76%, rgba(255,255,255,.8) 100%); }
+.nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .card.flip, #flip, .glass-panel, .glass-btn, .flip-btn {
+  transition: --sheen .5s var(--ease), --ra .45s var(--ease), border-color .5s, transform .6s cubic-bezier(.2,.9,.25,1.2), box-shadow .5s;
+}
+/* the lens: pressed glass swells and catches more light, like iOS */
+.btn.ghost:active, .menu-btn:active, .flip-btn:active, .glass-btn:active { transform: scale(1.08); --sheen: .3; transition-duration: .16s; }
+
+/* selected menu item = a clear glass capsule with a warm edge, not a flat fill */
+.nav-links .ind {
+  background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.05) 55%, rgba(255,90,105,.3));
+  -webkit-backdrop-filter: blur(2px) saturate(1.9); backdrop-filter: blur(2px) saturate(1.9);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(255,130,140,.55), inset 0 0 14px rgba(255,255,255,.12), 0 8px 22px -8px rgba(255,50,70,.65);
+}
+.nav-links .ind::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: var(--glass-rim); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude; }
+.nav-links a.active { text-shadow: 0 0 12px rgba(255,255,255,.35); }
+
+/* mobile menu: a glass sheet over the live scene, items spring in */
+.menu { background: linear-gradient(160deg, rgba(255,255,255,calc(.05 + .06 * var(--f))), rgba(120,10,26,calc(.18 + .2 * var(--f)))), rgba(10,3,5,calc(.22 + .5 * var(--f))); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7); }
+.menu a { display: block; opacity: 0; transform: translateY(22px) scale(.96); transition: transform .7s cubic-bezier(.2,.9,.25,1.15), opacity .5s var(--ease), color .3s; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
+.menu.open a { opacity: 1; transform: none; }
+.menu.open a:nth-child(1) { transition-delay: .05s; } .menu.open a:nth-child(2) { transition-delay: .11s; } .menu.open a:nth-child(3) { transition-delay: .17s; } .menu.open a:nth-child(4) { transition-delay: .23s; } .menu.open a:nth-child(5) { transition-delay: .29s; }
+
+/* slider: glass panel with a rim, glass-bead knob */
+.glass-panel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: var(--glass-rim); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude; }
+.glass-panel { position: fixed; }
+.glass-ctl .glass-panel { position: relative; }
+.glass-panel input[type=range] { height: 5px; }
+.glass-panel input[type=range]::-webkit-slider-thumb { width: 36px; height: 22px; border-radius: 999px; background: radial-gradient(120% 140% at 30% 20%, rgba(255,255,255,.95), rgba(255,255,255,.4) 45%, rgba(255,255,255,.12) 100%); border: 1px solid rgba(255,255,255,.95); box-shadow: inset 0 -4px 7px rgba(255,90,105,.4), 0 4px 14px rgba(0,0,0,.55), 0 0 16px rgba(255,74,92,.55); }
+.glass-panel input[type=range]::-moz-range-thumb { width: 36px; height: 22px; border-radius: 999px; background: radial-gradient(120% 140% at 30% 20%, rgba(255,255,255,.95), rgba(255,255,255,.4) 45%, rgba(255,255,255,.12) 100%); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+.glass-btn { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,130,140,.3), 0 10px 24px -10px rgba(0,0,0,.8); }
+@media (prefers-reduced-motion: reduce) { .menu a { transition: none; opacity: 1; transform: none; } }
+
+/* ═════════ REAL GLASS (WebGL) · the DOM surfaces become transparent; the shader draws the glass, so there are no outline lines ═════════ */
+.gl-on :is(.nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .flip-btn, .glass-btn, .card.flip, #flip) { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.gl-on :is(.nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .flip-btn, .glass-btn)::before { display: none; }
+.gl-on .flip-face, .gl-on .card.flip .flip-face { background: transparent; box-shadow: none; border-color: transparent; }
+.gl-on .flip-face::after { display: none; }
+.gl-on .diagram { background: rgba(6,2,3,.14); border-color: transparent; box-shadow: none; }
+.gl-on .nav-links .ind { box-shadow: 0 6px 20px -8px rgba(255,50,70,.55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.gl-on .nav-links .ind::before { display: none; }
+.gl-on .glass-btn { background: transparent; }
+
+/* settings panel: four glass sliders */
+.glass-panel { width: min(290px, calc(100vw - 28px)); }
+.gp-row + .gp-row { margin-top: 14px; }
+.gp-row label { margin-bottom: 8px; }
+.gp-reset { margin-top: 16px; width: 100%; padding: 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); transition: background .3s, transform .4s var(--ease); }
+.gp-reset:hover { background: rgba(255,74,92,.3); }
+.gp-reset:active { transform: scale(.97); }
+
+/* page scrollbar in the theme */
+html::-webkit-scrollbar { width: 12px; }
+html::-webkit-scrollbar-track { background: #070304; }
+html::-webkit-scrollbar-thumb { min-height: 56px; border-radius: 999px; border: 3px solid #070304; background: linear-gradient(180deg, #ff9aa4, #ff3347 55%, #c3122a); box-shadow: 0 0 12px rgba(255,50,70,.7); }
+html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #ffc2c8, #ff4a5c 55%, #d4162c); }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-width: thin; scrollbar-color: #ff4a5c #070304; } }
+
+/* card content: breathing room around the points */
+.flip .flip-back, .card.flip .flip-back { padding: clamp(22px, 2.4vw, 32px); }
+.card.flip .flip-front { padding: clamp(20px, 2.2vw, 28px); }
+.back-head { padding-right: 52px; margin-bottom: 4px; }
+.scroller { gap: 20px; padding: 4px 18px 12px 4px; margin-right: -6px; }
+.scroller .points { gap: 9px; }
+.scroller .points li { padding: 2px 0 2px 26px; line-height: 1.55; }
+.scroller .points li::before { left: 5px; }
+.scroller h5 { margin-bottom: 2px; }
+.back-intro { margin-bottom: 4px; }
+.back-foot { padding-top: 12px; }
+
+/* content fades out softly under the glass nav so its labels stay readable */
+.nav::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 118px; background: linear-gradient(to bottom, rgba(7,3,4,.94), rgba(7,3,4,.7) 45%, rgba(7,3,4,0)); pointer-events: none; z-index: -1; }
+
+/* scroll smoothness: decorative loops rest while scrolling */
+.is-scrolling .flip-face::before, .is-scrolling .flip-hint::before, .is-scrolling .scroll-cue i::after, .is-scrolling .scroll-hint i { animation-play-state: paused; }
+
+/* ═════════ UX polish: bigger hit areas (same look), readable small text ═════════ */
+.flip-btn::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.glass-panel input[type=range] { box-sizing: content-box; border-block: 20px solid transparent; background-clip: padding-box; }
+@media (pointer: coarse) { .btn, .mail, .gp-reset { min-height: 44px; } .btn { justify-content: center; } .mail { display: block; padding-top: 6px; } }
+.rail span { font-size: 11px; }
+@media (pointer: coarse) { .menu-btn { min-width: 44px; min-height: 44px; } }

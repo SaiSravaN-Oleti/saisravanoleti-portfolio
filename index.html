@@ -18,7 +18,6 @@
   <link rel="icon" href="favicon.ico" />
   <link rel="preload" href="assets/hero-cutout.webp" as="image" type="image/webp" />
   <link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="assets/hero-cutout.webp" as="image" />
   <script>document.documentElement.className="js";</script>
   <noscript><style>#loader{display:none!important}</style></noscript>
   <link rel="stylesheet" href="css/main.min.css" />
@@ -173,7 +172,7 @@
                 </div>
               </div>
             </div>
-            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card"><i aria-hidden="true"></i></button>
+            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card to see project details"><i aria-hidden="true"></i></button>
           </article>
           <article class="card flip" data-r data-node="1" data-diagram="cti">
             <div class="flip-inner">
@@ -207,7 +206,7 @@
                 </div>
               </div>
             </div>
-            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card"><i aria-hidden="true"></i></button>
+            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card to see project details"><i aria-hidden="true"></i></button>
           </article>
         </div>
       </div>
@@ -242,7 +241,7 @@
                 </div>
               </div>
             </div>
-            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card"><i aria-hidden="true"></i></button>
+            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card to see project details"><i aria-hidden="true"></i></button>
           </article>
           <article class="card flip" data-r data-node="3" data-diagram="integrations">
             <div class="flip-inner">
@@ -272,7 +271,7 @@
                 </div>
               </div>
             </div>
-            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card"><i aria-hidden="true"></i></button>
+            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card to see project details"><i aria-hidden="true"></i></button>
           </article>
         </div>
       </div>
@@ -313,7 +312,7 @@
                 </div>
               </div>
             </div>
-            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card"><i aria-hidden="true"></i></button>
+            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card to see project details"><i aria-hidden="true"></i></button>
           </article>
           <article class="card flip" data-r data-node="5" data-diagram="germany">
             <div class="flip-inner">
@@ -343,7 +342,7 @@
                 </div>
               </div>
             </div>
-            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card"><i aria-hidden="true"></i></button>
+            <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card to see project details"><i aria-hidden="true"></i></button>
           </article>
           <div class="flip-wrap" data-r>
             <div class="flip" id="flip" role="group" aria-label="Discuss a project — flip card">
@@ -426,7 +425,7 @@
                 </div>
               </div>
               </div>
-              <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card"><i aria-hidden="true"></i></button>
+              <button class="flip-btn" type="button" aria-pressed="false" aria-label="Flip card to see project details"><i aria-hidden="true"></i></button>
             </div>
           </div>
         </div>
@@ -474,10 +473,10 @@
         <div class="links" data-r>
           <a class="btn" href="Saisravan_Oleti_Resume.pdf" download="Saisravan_Oleti_Resume.pdf"><span>Download resume</span><i aria-hidden="true">↓</i></a>
           <!-- WhatsApp number comes from your resume; change or remove if you prefer -->
-          <a class="btn ghost" href="https://wa.me/919666859335" target="_blank" rel="noopener"><span>WhatsApp</span><i aria-hidden="true">↗</i></a>
+          <a class="btn ghost" href="https://wa.me/919666859335?text=Hello%20Saisravan%20Oleti" target="_blank" rel="noopener"><span>WhatsApp</span><i aria-hidden="true">↗</i></a>
           <a class="btn ghost" href="https://linkedin.com/in/oleti-sai-sravan" target="_blank" rel="noopener"><span>LinkedIn</span><i aria-hidden="true">↗</i></a>
-          <!-- GitHub: add your real profile URL and uncomment to show the button
-          <a class="btn ghost" href="https://github.com/YOUR-USERNAME" target="_blank" rel="noopener"><span>GitHub</span><i aria-hidden="true">↗</i></a> -->
+          <!-- GitHub: add your real profile URL and uncomment to show the button-->
+          <a class="btn ghost" href="https://github.com/SaiSravaN-Oleti" target="_blank" rel="noopener"><span>GitHub</span><i aria-hidden="true">↗</i></a> 
           <a class="btn ghost" href="https://www.salesforce.com/trailblazer/rsravan13" target="_blank" rel="noopener"><span>Trailhead</span><i aria-hidden="true">↗</i></a>
         </div>
       </div>
@@ -491,10 +490,12 @@
 
   <div class="glass-ctl" id="glass-ctl">
     <button class="glass-btn" type="button" aria-expanded="false" aria-controls="glass-panel" aria-label="Glass opacity settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c3.2 4 5.8 6.8 5.8 10.1a5.8 5.8 0 0 1-11.6 0C6.2 10 8.8 7.2 12 3.2z"/><path d="M9.2 14a3 3 0 0 0 2.4 2.5"/></svg></button>
-    <div class="glass-panel" id="glass-panel" role="group" aria-label="Glass opacity">
-      <label for="glass-range"><span>Glass opacity</span><output id="glass-out" for="glass-range">0%</output></label>
-      <input type="range" id="glass-range" min="0" max="100" value="50" step="1" />
-      <div class="glass-scale"><span>Clear</span><span>Frosted</span></div>
+    <div class="glass-panel" id="glass-panel" role="group" aria-label="Glass settings">
+      <div class="gp-row"><label for="gp-refr"><span>Refraction</span><output id="gp-refr-o" for="gp-refr">0</output></label><input type="range" id="gp-refr" data-k="refr" min="0" max="100" value="0" step="1" /></div>
+      <div class="gp-row"><label for="gp-rain"><span>Rainbow</span><output id="gp-rain-o" for="gp-rain">0</output></label><input type="range" id="gp-rain" data-k="rain" min="0" max="100" value="0" step="1" /></div>
+      <div class="gp-row"><label for="gp-frost"><span>Frost</span><output id="gp-frost-o" for="gp-frost">0</output></label><input type="range" id="gp-frost" data-k="frost" min="0" max="100" value="0" step="1" /></div>
+      <div class="gp-row"><label for="gp-light"><span>Light</span><output id="gp-light-o" for="gp-light">0</output></label><input type="range" id="gp-light" data-k="light" min="0" max="100" value="0" step="1" /></div>
+      <button class="gp-reset" type="button">Reset</button>
     </div>
   </div>
 

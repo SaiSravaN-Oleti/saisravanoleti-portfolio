@@ -109,15 +109,54 @@
     "  gl_FragColor = vec4(c, 1.); }"
   ].join("\n");
   var COMP_F = [
-    "uniform sampler2D tScene, tB0, tB1, tB2; uniform float uBloom, uExpo, uTime, uFade, uGrain; uniform vec2 uRes; varying vec2 vUv;",
+    "uniform sampler2D tScene, tB0, tB1, tB2; uniform float uBloom, uExpo, uTime, uFade, uGrain; uniform vec2 uRes;",
+    "uniform vec4 uG[32]; uniform float uGR[32]; uniform float uGA[32]; uniform int uGN; uniform float uRefr, uRain, uFrost, uLight, uDPR, uBezel; uniform vec2 uPtr; varying vec2 vUv;",
     "float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }",
     "vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }",
-    "void main(){ vec2 d = vUv-.5; float r2 = dot(d,d); vec2 ca = d*r2*.012;",
-    "  vec3 c = vec3(texture2D(tScene, vUv+ca).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv-ca).b);",
-    "  vec3 bl = texture2D(tB0, vUv).rgb*.55 + texture2D(tB1, vUv).rgb*.8 + texture2D(tB2, vUv).rgb*1.1;",
-    "  c += bl*uBloom; c *= uExpo; c = aces(c); c = pow(c, vec3(1./2.2));",
-    "  float v = smoothstep(1.0, .2, length(d*vec2(1., .92))*1.3); c *= mix(.5, 1., v);",
-    "  float g = hash(vUv*uRes + fract(uTime*24.)*97.) - .5; c += g*uGrain;",
+    "vec3 bloomAt(vec2 uv){ return (texture2D(tB0, uv).rgb*.55 + texture2D(tB1, uv).rgb*.8 + texture2D(tB2, uv).rgb*1.1)*uBloom; }",
+    "vec3 gradeAt(vec2 uv){ vec3 c = texture2D(tScene, uv).rgb + bloomAt(uv); return pow(aces(c*uExpo), vec3(1./2.2)); }",
+    "float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }",
+    "void main(){",
+    "  vec2 d0 = vUv - .5; float r2 = dot(d0, d0); vec2 ca = d0*r2*.012;",
+    "  vec3 c = vec3(texture2D(tScene, vUv + ca).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv - ca).b) + bloomAt(vUv);",
+    "  c = pow(aces(c*uExpo), vec3(1./2.2));",
+    "  vec2 px = gl_FragCoord.xy; float inside = -1.; vec2 gp = vec2(0.); vec4 gg = vec4(0.); float gr = 0., ga = 1., shadow = 0.;",
+    "  for (int i = 0; i < 32; i++) {",
+    "    if (i >= uGN) break;",
+    "    vec4 g = uG[i]; vec2 p = px - g.xy; float sd = sdRR(p, g.zw, uGR[i]);",
+    "    if (sd < 0.) { inside = float(i); gp = p; gg = g; gr = uGR[i]; ga = uGA[i]; }",
+    "    else if (abs(p.x) < g.z + 160.*uDPR && abs(p.y) < g.w + 160.*uDPR) { float s = sdRR(p + vec2(0., 9.*uDPR), g.zw, uGR[i]); shadow = max(shadow, exp(-max(s, 0.)/(20.*uDPR))*.36*uGA[i]); }",
+    "  }",
+    "  if (inside >= 0.) {",
+    "    float depth = -sdRR(gp, gg.zw, gr);",
+    "    float B = min(uBezel*uDPR, min(gg.z, gg.w)*.9); float t = clamp(depth/B, 0., 1.);",
+    "    vec2 e = vec2(1.5, 0.);",
+    "    vec2 n = normalize(vec2(sdRR(gp + e.xy, gg.zw, gr) - sdRR(gp - e.xy, gg.zw, gr), sdRR(gp + e.yx, gg.zw, gr) - sdRR(gp - e.yx, gg.zw, gr)) + 1e-6);",
+    "    float prof = pow(1. - t, 2.2);",
+    "    vec2 off = -n*prof*uRefr*B*1.7;",
+    "    vec3 col;",
+    "    if (uFrost < .02) {",
+    "      float k = uRain*.18;",
+    "      col = vec3(gradeAt((px + off*(1. + k))/uRes).r, gradeAt((px + off)/uRes).g, gradeAt((px + off*(1. - k))/uRes).b);",
+    "    } else {",
+    "      float rad = uFrost*18.*uDPR; vec2 o = px + off; vec3 s = vec3(0.);",
+    "      s += texture2D(tScene, (o + vec2( rad, 0.))/uRes).rgb; s += texture2D(tScene, (o + vec2(-rad, 0.))/uRes).rgb;",
+    "      s += texture2D(tScene, (o + vec2(0.,  rad))/uRes).rgb; s += texture2D(tScene, (o + vec2(0., -rad))/uRes).rgb;",
+    "      s += texture2D(tScene, (o + vec2( rad,  rad)*.7)/uRes).rgb; s += texture2D(tScene, (o + vec2(-rad,  rad)*.7)/uRes).rgb;",
+    "      s += texture2D(tScene, (o + vec2( rad, -rad)*.7)/uRes).rgb; s += texture2D(tScene, (o + vec2(-rad, -rad)*.7)/uRes).rgb;",
+    "      s = s/8. + bloomAt(o/uRes); col = pow(aces(s*uExpo), vec3(1./2.2));",
+    "    }",
+    "    vec2 L = normalize(uPtr - gg.xy + vec2(1e-3));",
+    "    float edge = pow(1. - t, 3.);",
+    "    float s1 = pow(max(dot(n, L), 0.), 2.5), s2 = pow(max(dot(n, -L), 0.), 2.5)*.5;",
+    "    col += vec3(1., .96, .96)*(s1 + s2)*edge*uLight*1.15;",
+    "    col += vec3(1., .8, .82)*pow(1. - t, 6.)*.09*uLight;",
+    "    col *= 1. - .14*edge*uRefr;",
+    "    col = mix(col, col*.55 + vec3(.05, .008, .016), clamp(uFrost*.85, 0., 1.));",
+    "    c = mix(c, col, smoothstep(0., 1.5*uDPR, depth)*ga);",
+    "  } else c *= 1. - shadow;",
+    "  float v = smoothstep(1.0, .2, length(d0*vec2(1., .92))*1.3); c *= mix(.5, 1., v);",
+    "  float g2 = hash(vUv*uRes + fract(uTime*24.)*97.) - .5; c += g2*uGrain;",
     "  gl_FragColor = vec4(c*uFade, 1.); }"
   ].join("\n");
 
@@ -178,8 +217,9 @@
 
     var isGL2 = renderer.capabilities.isWebGL2;
     var floatOK = isGL2 && (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float"));
-    var maxPR = mobile ? 1.25 : 2;
+    var maxPR = mobile ? 1.25 : 1.5;
     var pr = Math.min(window.devicePixelRatio || 1, maxPR);
+    var prQ = /[?&]pr=([0-9.]+)/.exec(location.search); if (prQ) pr = Math.max(.2, parseFloat(prQ[1]) || pr); /* test/debug: render at a lower resolution */
     var quality = { pr: pr, bloomLevels: mobile ? 2 : 3 };
 
     var scene = new T.Scene();
@@ -314,13 +354,16 @@
     var brightMat = fsMat(BRIGHT_F, { tScene: { value: null }, uThr: { value: .62 } });
     var blurMat = fsMat(BLUR_F, { tMap: { value: null }, uDir: { value: new T.Vector2() } });
     var P = { uBloom: { value: .8 }, uExpo: { value: 1 }, uFade: { value: 0 }, uGrain: { value: .028 }, uRes: { value: new T.Vector2(1, 1) } };
-    var compMat = fsMat(COMP_F, { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: P.uBloom, uExpo: P.uExpo, uTime: U.time, uFade: P.uFade, uGrain: P.uGrain, uRes: P.uRes });
+    var GMAX = 32, GU = { uG: { value: [] }, uGR: { value: new Float32Array(GMAX) }, uGA: { value: new Float32Array(GMAX) }, uGN: { value: 0 }, uRefr: { value: .6 }, uRain: { value: .3 }, uFrost: { value: 0 }, uLight: { value: .8 }, uDPR: { value: 1 }, uBezel: { value: 24 }, uPtr: { value: new T.Vector2(-5000, 5000) } };
+    for (var gi = 0; gi < GMAX; gi++) GU.uG.value.push(new T.Vector4());
+    var glassCfg = { refr: .6, rain: .3, frost: 0, light: .8 }, glassLite = false;
+    var compMat = fsMat(COMP_F, { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: P.uBloom, uExpo: P.uExpo, uTime: U.time, uFade: P.uFade, uGrain: P.uGrain, uRes: P.uRes, uG: GU.uG, uGR: GU.uGR, uGA: GU.uGA, uGN: GU.uGN, uRefr: GU.uRefr, uRain: GU.uRain, uFrost: GU.uFrost, uLight: GU.uLight, uDPR: GU.uDPR, uBezel: GU.uBezel, uPtr: GU.uPtr });
     var sceneRT, rtBright, tmpRT = [], blurRT = [], rtType = floatOK ? T.HalfFloatType : T.UnsignedByteType;
     function mkRT(w, h, depth, samples) { return new T.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), { type: rtType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: !!depth, stencilBuffer: false, samples: samples || 0 }); }
     function buildTargets(w, h) {
       [sceneRT, rtBright].concat(tmpRT, blurRT).forEach(function (r) { if (r) r.dispose(); });
       tmpRT = []; blurRT = [];
-      sceneRT = mkRT(w, h, true, isGL2 && !mobile ? 4 : 0);
+      sceneRT = mkRT(w, h, true, isGL2 && !mobile ? 2 : 0);
       rtBright = mkRT(w / 2, h / 2, false);
       for (var l = 0; l < 3; l++) { var d = Math.pow(2, l + 1); tmpRT.push(mkRT(w / d, h / d, false)); blurRT.push(mkRT(w / d, h / d, false)); }
     }
@@ -330,7 +373,7 @@
       renderer.setPixelRatio(quality.pr); renderer.setSize(W, H, false);
       var bw = Math.floor(W * quality.pr), bh = Math.floor(H * quality.pr);
       camera.aspect = W / H; camera.updateProjectionMatrix();
-      P.uRes.value.set(bw, bh); U.pr.value = quality.pr; buildTargets(bw, bh);
+      P.uRes.value.set(bw, bh); U.pr.value = quality.pr; GU.uDPR.value = quality.pr; buildTargets(bw, bh);
     }
     function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); }
 
@@ -409,7 +452,7 @@
       pass(compMat, null);
 
       frames++; ema = lerp(ema, dt * 1000, .05);
-      if (frames > 90 && frames - lastFade > 90 && ema > 30 && quality.pr > .8) { quality.pr = Math.max(.8, quality.pr - .25); lastFade = frames; resize(); if (opts.onSlow) opts.onSlow(); }
+      if (frames > 40 && frames - lastFade > 45 && ema > 21 && quality.pr > .8) { quality.pr = Math.max(.8, quality.pr - .25); lastFade = frames; resize(); if (opts.onSlow) opts.onSlow(); }
     }
 
     resize();
@@ -417,6 +460,18 @@
       resize: resize, render: render,
       setPointer: function (x, y) { pointer.x = x; pointer.y = y; },
       setHover: function (i) { hover = i; },
+      /* real glass: list of {x,y,w,h,r,a} in CSS pixels (top-left origin) */
+      setGlass: function (list) {
+        var n = Math.min(list.length, GMAX), p = quality.pr;
+        for (var i = 0; i < n; i++) { var g = list[i]; GU.uG.value[i].set((g.x + g.w / 2) * p, (H - (g.y + g.h / 2)) * p, g.w / 2 * p, g.h / 2 * p); GU.uGR.value[i] = Math.min(g.r, g.w / 2, g.h / 2) * p; GU.uGA.value[i] = g.a; }
+        GU.uGN.value = n;
+      },
+      setGlassParams: function (o) {
+        for (var k in o) glassCfg[k] = o[k];
+        GU.uRefr.value = glassCfg.refr; GU.uRain.value = glassLite ? 0 : glassCfg.rain; GU.uFrost.value = glassCfg.frost; GU.uLight.value = glassCfg.light;
+      },
+      setGlassLite: function (b) { glassLite = !!b; GU.uRain.value = glassLite ? 0 : glassCfg.rain; },
+      setLight: function (x, y) { GU.uPtr.value.set(x * quality.pr, (H - y) * quality.pr); },
       getCanvas: function () { return canvas; },
       renderer: renderer
     };

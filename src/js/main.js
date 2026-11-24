@@ -143,6 +143,7 @@
     menu.classList.toggle("open", open); menu.setAttribute("aria-hidden", String(!open)); menuBtn.setAttribute("aria-expanded", String(open));
     menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     $$("a", menu).forEach(function (a) { a.tabIndex = open ? 0 : -1; });
+    if (open) { var f = $("a", menu); if (f) [80, 350].forEach(function (d) { setTimeout(function () { if (menu.classList.contains("open") && !menu.contains(doc.activeElement)) f.focus(); }, d); }); } else if (menu.contains(doc.activeElement)) menuBtn.focus();
   }
   menuBtn.addEventListener("click", function () { setMenu(!menu.classList.contains("open")); });
   addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
@@ -160,12 +161,12 @@
   var cur = $("#cursor"), cx = -100, cy = -100, tx = -100, ty = -100, ringX = -100, ringY = -100;
   if (fine) {
     root.classList.add("has-cursor");
-    addEventListener("pointermove", function (e) { tx = e.clientX; ty = e.clientY; if (world) world.setPointer((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1)); }, { passive: true });
+    addEventListener("pointermove", function (e) { tx = e.clientX; ty = e.clientY; if (world) world.setPointer((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1)); if (LG) LG.pointer(e.clientX, e.clientY); }, { passive: true });
     doc.addEventListener("pointerover", function (e) { cur.classList.toggle("hot", !!(e.target.closest && e.target.closest("a, button, .card, .flip"))); });
   }
 
   /* liquid-glass specular highlight follows the pointer */
-  var GLASS = ".card, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost";
+  var GLASS = ".card, #flip, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .nav-pill, .glass-panel, .glass-btn, .menu-btn";
   if (fine) {
     var gRaf = 0, gE = null;
     doc.addEventListener("pointermove", function (e) {
@@ -173,6 +174,7 @@
       gRaf = requestAnimationFrame(function () {
         gRaf = 0; var t = gE.target.closest && gE.target.closest(GLASS); if (!t) return;
         var r = t.getBoundingClientRect(); t.style.setProperty("--mx", (gE.clientX - r.left) + "px"); t.style.setProperty("--my", (gE.clientY - r.top) + "px");
+        t.style.setProperty("--ra", (Math.atan2(gE.clientX - (r.left + r.width / 2), -(gE.clientY - (r.top + r.height / 2))) * 180 / Math.PI).toFixed(0) + "deg");
       });
     }, { passive: true });
   }
@@ -204,26 +206,32 @@
     else run(true);
   });
 
-  /* ───────────── glass opacity slider: 0 = fully clear (default), 100 = frosted ───────────── */
-  (function () {
-    var ctl = $("#glass-ctl"), btn = $(".glass-btn", ctl), rng = $("#glass-range"), out = $("#glass-out"), saved = null;
-    try { saved = localStorage.getItem("glass-opacity"); } catch (e) {}
-    var start = saved !== null && !isNaN(+saved) ? +saved : (matchMedia("(prefers-reduced-transparency: reduce)").matches ? 80 : 0);
-    function setGlass(v, keep) {
-      v = clamp(Math.round(v), 0, 100); rng.value = v; out.textContent = v + "%"; rng.style.setProperty("--p", v + "%"); root.style.setProperty("--f", (v / 100).toFixed(2));
-      if (keep) try { localStorage.setItem("glass-opacity", String(v)); } catch (e) {}
+  /* ───────────── glass settings: Refraction · Rainbow · Frost · Light ───────────── */
+  var glassUI = (function () {
+    var ctl = $("#glass-ctl"), btn = $(".glass-btn", ctl), DEF = { refr: 60, rain: 30, frost: 0, light: 60 }, cur = {}, k;
+    var rows = $$("input[data-k]", ctl);
+    try { var s = JSON.parse(localStorage.getItem("glass-settings") || "null"); if (s) for (k in DEF) if (typeof s[k] === "number") DEF[k] = clamp(s[k], 0, 100); } catch (e) {}
+    if (matchMedia("(prefers-reduced-transparency: reduce)").matches) DEF.frost = 80;
+    function apply(save) {
+      rows.forEach(function (r) { var key = r.getAttribute("data-k"); cur[key] = +r.value; r.style.setProperty("--p", r.value + "%"); $("#" + r.id + "-o", ctl).textContent = r.value; });
+      root.style.setProperty("--f", (cur.frost / 100).toFixed(2));
+      if (LG) LG.set({ refr: cur.refr / 100, rain: cur.rain / 100, frost: cur.frost / 100, light: cur.light / 100 * 1.4 });
+      if (save) try { localStorage.setItem("glass-settings", JSON.stringify(cur)); } catch (e) {}
     }
-    setGlass(start, false);
-    rng.addEventListener("input", function () { setGlass(+rng.value, true); });
-    btn.addEventListener("click", function (e) { e.stopPropagation(); var o = !ctl.classList.contains("open"); ctl.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); });
-    doc.addEventListener("click", function (e) { if (ctl.classList.contains("open") && !ctl.contains(e.target)) { ctl.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); } });
-    addEventListener("keydown", function (e) { if (e.key === "Escape" && ctl.classList.contains("open")) { ctl.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); btn.focus(); } });
+    rows.forEach(function (r) { r.value = DEF[r.getAttribute("data-k")]; r.addEventListener("input", function () { apply(true); }); });
+    var reset = $(".gp-reset", ctl); if (reset) reset.addEventListener("click", function () { rows.forEach(function (r) { r.value = { refr: 60, rain: 30, frost: 0, light: 60 }[r.getAttribute("data-k")]; }); apply(true); });
+    function toggle(o) { ctl.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); }
+    btn.addEventListener("click", function (e) { e.stopPropagation(); toggle(!ctl.classList.contains("open")); });
+    doc.addEventListener("click", function (e) { if (ctl.classList.contains("open") && !ctl.contains(e.target)) toggle(false); });
+    addEventListener("keydown", function (e) { if (e.key === "Escape" && ctl.classList.contains("open")) { toggle(false); btn.focus(); } });
+    apply(false); return { apply: apply };
   })();
 
   /* ───────────── world ───────────── */
-  var world = null;
-  try { world = window.createWorld($("#world"), { mobile: mobile, onSlow: function () { root.classList.add("lite"); } }); } catch (err) { console.error(err); world = null; }
+  var world = null, LG = null;
+  try { world = window.createWorld($("#world"), { mobile: mobile, onSlow: function () { root.classList.add("lite"); if (LG) LG.lite(); } }); } catch (err) { console.error(err); world = null; }
   if (!world) root.classList.add("no-webgl");
+  else if (window.LiquidGlass && !matchMedia("(prefers-reduced-transparency: reduce)").matches) { LG = window.LiquidGlass.init(world); root.classList.add("gl-on"); glassUI.apply(false); }
   if (world) {
     var cv = $("#world");
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); root.classList.add("no-webgl"); world = null; });
@@ -302,6 +310,7 @@
       cx += (tx - cx) * .5; cy += (ty - cy) * .5; ringX += (tx - ringX) * .16; ringY += (ty - ringY) * .16;
       cur.firstChild.style.transform = "translate(" + cx + "px," + cy + "px)"; cur.lastChild.style.transform = "translate(" + ringX + "px," + ringY + "px)";
     }
+    if (LG) LG.frame();
     if (world) world.render(reduced ? dt * .12 : dt, { smooth: smooth, exact: exact }, { reduced: reduced });
     requestAnimationFrame(frame);
   }
