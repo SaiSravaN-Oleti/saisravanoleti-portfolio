@@ -195,8 +195,10 @@
       if (sc) { upd(); if (!on) setTimeout(function () { if (!flip.classList.contains("is-flipped")) { sc.scrollTop = 0; upd(); } }, 1000); }
     }
     paint();
-    flip.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { hovering = true; paint(); } });
-    flip.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { hovering = false; paint(); } });
+    /* hover-flip only where a real hovering pointer exists: some phone browsers report touches as "mouse" */
+    function canHover(e) { return e.pointerType === "mouse" && matchMedia("(hover: hover) and (pointer: fine)").matches; }
+    flip.addEventListener("pointerenter", function (e) { if (canHover(e)) { hovering = true; paint(); } });
+    flip.addEventListener("pointerleave", function (e) { if (canHover(e)) { hovering = false; paint(); } });
     flip.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a, .scroller")) return; pinned = !pinned; if (!pinned && e.pointerType !== "mouse") hovering = false; paint(); });
     /* keep animation cheap: neon border + SVG wires only run while the card is on screen */
     var svgs = $$("svg", flip);
@@ -228,14 +230,17 @@
   })();
 
   /* ───────────── world ───────────── */
-  var world = null, LG = null;
-  try { world = window.createWorld($("#world"), { mobile: mobile, onSlow: function () { root.classList.add("lite"); if (LG) LG.lite(); } }); } catch (err) { console.error(err); world = null; }
+  var world = null, LG = null, glFailed = false;
+  /* if WebGL breaks (shader compile failure, lost context, render error) fall back to the DOM glass so cards never end up as bare text */
+  function glFallback() { glFailed = true; root.classList.remove("gl-on", "lite"); root.classList.add("no-webgl"); world = null; LG = null; if (glassUI) glassUI.apply(false); }
+  try { world = window.createWorld($("#world"), { mobile: mobile, onFail: glFallback, onSlow: function () { root.classList.add("lite"); if (LG) LG.lite(); } }); } catch (err) { console.error(err); world = null; }
+  if (glFailed) world = null;
   if (!world) root.classList.add("no-webgl");
   else if (window.LiquidGlass && !matchMedia("(prefers-reduced-transparency: reduce)").matches) { LG = window.LiquidGlass.init(world); root.classList.add("gl-on"); glassUI.apply(false); }
   if (world) {
     var cv = $("#world");
-    cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); root.classList.add("no-webgl"); world = null; });
-    cv.addEventListener("webglcontextrestored", function () { location.reload(); });
+    cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); glFallback(); });
+    cv.addEventListener("webglcontextrestored", function () { try { if (sessionStorage.getItem("glr")) return; sessionStorage.setItem("glr", "1"); } catch (err) {} location.reload(); });
   }
   if (world) $$(".card").forEach(function (c) {
     var n = +c.getAttribute("data-node");
@@ -293,14 +298,29 @@
   measure();
   addEventListener("load", measure);
   if ("ResizeObserver" in window) new ResizeObserver(function () { measure(); }).observe(doc.body);
+  /* scroll tracking: velocity drives the glass lead; "scrolling" lets the renderer shed work while the page is moving */
+  var prevSY = scrollY, vel = 0, lastMove = 0, scrolling = false;
+  var leadQ = /[?&]lead=(-?[0-9.]+)/.exec(location.search), LEAD_MS = leadQ ? parseFloat(leadQ[1]) : 9;
+  /* ?perf shows a live overlay: render fps, JS ms per frame, resolution, bloom cadence, draw calls */
+  var perf = null;
+  if (/[?&]perf\b/.test(location.search)) {
+    var pe = doc.createElement("pre"); pe.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:99999;margin:0;padding:6px 8px;font:11px/1.35 monospace;color:#9f9;background:rgba(0,0,0,.75);border-radius:6px;pointer-events:none;white-space:pre";
+    doc.body.appendChild(pe); perf = { el: pe, n: 0, t0: performance.now(), work: 0, maxWork: 0, lead: 0 };
+  }
   var last = performance.now();
   var acc = 0, minStep = mobile ? 1000 / 50 : 1000 / 62, running = true;
   function frame(now) {
     if (!running) return;
     var step = now - last;
     /* cap at ~60fps (≈50 on phones): high-refresh screens do not need 120 renders a second */
-    if (step < minStep - 1) { requestAnimationFrame(frame); return; }
+    /* phones: only skip the extra vsyncs of 90/120 Hz screens (>=10 ms keeps 60 fps on 60 Hz, 90 on 90, 60 on 120) */
+    if (step < (mobile ? 10 : minStep - 1)) { requestAnimationFrame(frame); return; }
+    var w0 = perf ? performance.now() : 0;
     var dt = clamp(step / 1000, 0, .05); last = now;
+    var sy = scrollY, dy = sy - prevSY; prevSY = sy;
+    vel += (dy / Math.max(step, 1) - vel) * .5; if (Math.abs(vel) < .02) vel = 0;
+    if (Math.abs(dy) > .5) lastMove = now; scrolling = now - lastMove < 140;
+    var lead = reduced ? 0 : clamp(vel * LEAD_MS, -40, 40);
     exact = progressAt(scrollY);
     smooth = reduced ? exact : smooth + (exact - smooth) * (1 - Math.exp(-5.2 * dt));
     if (Math.abs(exact - smooth) < .0005) smooth = exact;
@@ -310,8 +330,17 @@
       cx += (tx - cx) * .5; cy += (ty - cy) * .5; ringX += (tx - ringX) * .16; ringY += (ty - ringY) * .16;
       cur.firstChild.style.transform = "translate(" + cx + "px," + cy + "px)"; cur.lastChild.style.transform = "translate(" + ringX + "px," + ringY + "px)";
     }
-    if (LG) LG.frame();
-    if (world) world.render(reduced ? dt * .12 : dt, { smooth: smooth, exact: exact }, { reduced: reduced });
+    if (LG) { LG.setLead(lead); LG.frame(); }
+    if (world) { try { world.render(reduced ? dt * .12 : dt, { smooth: smooth, exact: exact }, { reduced: reduced, scrolling: scrolling }); } catch (err) { console.error(err); glFallback(); } }
+    if (perf) {
+      var wk = performance.now() - w0; perf.n++; perf.work += wk; if (wk > perf.maxWork) perf.maxWork = wk; perf.lead = lead;
+      if (now - perf.t0 >= 500) {
+        var s = world ? world.stats() : null, secs = (now - perf.t0) / 1000;
+        perf.el.textContent = "fps " + (perf.n / secs).toFixed(0) + "  js " + (perf.work / perf.n).toFixed(1) + "ms (max " + perf.maxWork.toFixed(0) + ")\n" +
+          (s ? "pr " + s.pr + "  bloom/" + s.bloomEvery + "  calls " + s.calls + "\n" : "DOM glass (no WebGL)\n") + (scrolling ? "scrolling  lead " + perf.lead.toFixed(1) + "px" : "idle");
+        perf.n = 0; perf.work = 0; perf.maxWork = 0; perf.t0 = now;
+      }
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

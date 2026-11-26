@@ -37,3 +37,20 @@ Rendering: about 35 draw calls per frame, frame rate capped near 60 (50 on phone
 
 ## Credits
 Scroll-world architecture follows MengTo/Skills (MIT). Three.js r149 (MIT, `js/three.LICENSE.txt`). Font: Geist (SIL Open Font Licence).
+
+## Mobile hardening (release 1.4-smooth)
+- `#world`/`.veil` use `100lvh`: the canvas no longer resizes with the mobile URL bar (glass stays aligned).
+- Card faces swap `visibility` mid-flip, so a browser that drops `backface-visibility` can never show both faces.
+- Hover-flip needs `(hover: hover) and (pointer: fine)`; phones that report touches as "mouse" no longer flip cards.
+- Phone frame pacing: no more halving of the frame rate on 60/90/120 Hz screens; quality-drop thresholds are per device class.
+- WebGL failure (link error, lost context, render exception) falls back to the DOM glass instead of leaving bare text.
+- Looping decorative animations pause while scrolling and on the card face that is turned away.
+- Note: `js/app.min.js` and `css/main.min.css` were patched to match `src/` (build tooling was unavailable); `npm run build` regenerates them from `src/`.
+
+## v1.5 – smoothness release
+- **Cache-proof assets:** `index.html` loads `css/main.min.css?v=1.5.0`, `js/app.min.js?v=1.5.0`, `js/three.min.js?v=1.5.0`. Bump the `?v=` on every deploy so phones never keep an old bundle (the server caches /js and /css for 7 days).
+- **Bloom reuse on phones:** bloom is rebuilt every 2nd frame (every 3rd while scrolling) and reused in between, removing 7 of the 9 render passes on those frames. Desktop renders bloom every frame as before.
+- **Staged governor:** if a phone still runs slow, the first step is cheaper bloom (no resize hitch), then resolution steps down.
+- **Scroll lead:** the glass is positioned from main-thread measurements while the DOM scrolls on the compositor, so it trailed the text. The lenses are now nudged by the scroll velocity × `LEAD_MS` (default 9 ms; `position:fixed` elements are not shifted). Tune live with `?lead=0` (off) … `?lead=16`.
+- **Live diagnostics:** open the site with `?perf` for an on-screen overlay: render fps, JS ms/frame, resolution, bloom cadence, draw calls, scroll state.
+- `js/app.min.js` in this zip is the concatenated source (world+glass+main+scroll); run `npm install && npm run build` to minify it.

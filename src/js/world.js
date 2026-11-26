@@ -220,7 +220,7 @@
     var maxPR = mobile ? 1.25 : 1.5;
     var pr = Math.min(window.devicePixelRatio || 1, maxPR);
     var prQ = /[?&]pr=([0-9.]+)/.exec(location.search); if (prQ) pr = Math.max(.2, parseFloat(prQ[1]) || pr); /* test/debug: render at a lower resolution */
-    var quality = { pr: pr, bloomLevels: mobile ? 2 : 3 };
+    var quality = { pr: pr, bloomLevels: mobile ? 2 : 3, bloomEvery: mobile ? 2 : 1 };
 
     var scene = new T.Scene();
     var camera = new T.PerspectiveCamera(40, 1, 0.5, 1400);
@@ -373,13 +373,13 @@
       renderer.setPixelRatio(quality.pr); renderer.setSize(W, H, false);
       var bw = Math.floor(W * quality.pr), bh = Math.floor(H * quality.pr);
       camera.aspect = W / H; camera.updateProjectionMatrix();
-      P.uRes.value.set(bw, bh); U.pr.value = quality.pr; GU.uDPR.value = quality.pr; buildTargets(bw, bh);
+      P.uRes.value.set(bw, bh); U.pr.value = quality.pr; GU.uDPR.value = quality.pr; buildTargets(bw, bh); bloomDirty = true;
     }
     function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); }
 
     /* ───────────── per-frame ───────────── */
     var right = new T.Vector3(), up = new T.Vector3(0, 1, 0), fwd = new T.Vector3();
-    var frames = 0, ema = 16, lastFade = 0;
+    var frames = 0, ema = 16, lastFade = 0, bloomDirty = true, bloomTick = 0;
 
     function render(dt, state, opts2) {
       opts2 = opts2 || {}; renderer.info.reset();
@@ -440,24 +440,34 @@
       if (P.uFade.value < 1) P.uFade.value = clamp(P.uFade.value + dt * 1.1, 0, 1);
 
       renderer.setRenderTarget(sceneRT); renderer.clear(); renderer.render(scene, camera);
-      brightMat.uniforms.tScene.value = sceneRT.texture; pass(brightMat, rtBright);
-      var src = rtBright.texture;
-      for (var l = 0; l < 3; l++) {
-        var tr = tmpRT[l], br = blurRT[l];
-        blurMat.uniforms.tMap.value = src; blurMat.uniforms.uDir.value.set(1 / tr.width, 0); pass(blurMat, tr);
-        blurMat.uniforms.tMap.value = tr.texture; blurMat.uniforms.uDir.value.set(0, 1 / br.height); pass(blurMat, br);
-        src = br.texture;
+      /* bloom is soft and slow-changing: on phones it is rebuilt every 2nd frame (every 3rd while scrolling) and the last result reused.
+         That removes 7 of the 9 render-target passes on those frames (tile-based GPUs pay for every pass) with no visible difference */
+      var bStep = !mobile ? 1 : (opts2 && opts2.scrolling ? Math.max(3, quality.bloomEvery) : quality.bloomEvery);
+      if (bloomDirty || bStep <= 1 || (++bloomTick % bStep) === 0) {
+        bloomDirty = false;
+        brightMat.uniforms.tScene.value = sceneRT.texture; pass(brightMat, rtBright);
+        var src = rtBright.texture;
+        for (var l = 0; l < 3; l++) {
+          var tr = tmpRT[l], br = blurRT[l];
+          blurMat.uniforms.tMap.value = src; blurMat.uniforms.uDir.value.set(1 / tr.width, 0); pass(blurMat, tr);
+          blurMat.uniforms.tMap.value = tr.texture; blurMat.uniforms.uDir.value.set(0, 1 / br.height); pass(blurMat, br);
+          src = br.texture;
+        }
       }
       compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = blurRT[0].texture; compMat.uniforms.tB1.value = blurRT[1].texture; compMat.uniforms.tB2.value = blurRT[2].texture;
       pass(compMat, null);
 
       frames++; ema = lerp(ema, dt * 1000, .05);
-      if (frames > 40 && frames - lastFade > 45 && ema > 21 && quality.pr > .8) { quality.pr = Math.max(.8, quality.pr - .25); lastFade = frames; resize(); if (opts.onSlow) opts.onSlow(); }
+      /* a shader that fails to link on a GPU would leave a black screen: detect it on the first frames and hand over to the DOM glass */
+      if ((frames === 3 || frames === 12 || frames === 60) && renderer.info.programs && renderer.info.programs.some(function (p) { return p.diagnostics && p.diagnostics.runnable === false; }) && opts.onFail) opts.onFail("shader");
+      if (mobile && frames > 40 && frames - lastFade > 45 && ema > 21 && quality.bloomEvery < 3) { quality.bloomEvery = 3; lastFade = frames; }  /* first step: cheaper bloom, no resize hitch */
+      else if (frames > (mobile ? 40 : 90) && frames - lastFade > (mobile ? 45 : 90) && ema > (mobile ? 21 : 30) && quality.pr > .8) { quality.pr = Math.max(.8, quality.pr - .25); lastFade = frames; resize(); if (opts.onSlow) opts.onSlow(); }
     }
 
     resize();
     return {
       resize: resize, render: render,
+      stats: function () { var i = renderer.info.render; return { pr: quality.pr, bloomEvery: quality.bloomEvery, calls: i.calls, tris: i.triangles, ema: ema }; },
       setPointer: function (x, y) { pointer.x = x; pointer.y = y; },
       setHover: function (i) { hover = i; },
       /* real glass: list of {x,y,w,h,r,a} in CSS pixels (top-left origin) */
