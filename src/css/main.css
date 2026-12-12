@@ -31,11 +31,11 @@ em { font-style: normal; }
 ::selection { background: var(--red); color: #fff; }
 :focus-visible { outline: 2px solid var(--red-hi); outline-offset: 4px; border-radius: 12px; }
 
-.label { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mute); }
+.label { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mute); }
 .label b { color: var(--red-hi); font-weight: 700; margin-right: 0.9em; }
 
 /* ───────────── liquid glass (shared recipe) ───────────── */
-.nav-pill, .metrics > div, .certs, .timeline li, .card, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn {
+.nav-pill, .metrics > div, .certs, .timeline > li, .card, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn {
   position: relative;
   background:
     radial-gradient(240px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, var(--sheen)), transparent 62%),
@@ -52,9 +52,9 @@ em { font-style: normal; }
     0 0 44px -26px rgba(225, 30, 55, 0.6);
   transition: --sheen .5s var(--ease), border-color .5s, transform .7s var(--ease), box-shadow .5s;
 }
-.card:hover, .metrics > div:hover, .certs:hover, .timeline li:hover, .stack-grid > div:hover, .service-list li:hover, .btn.ghost:hover { --sheen: 0.16; border-color: rgba(255, 90, 105, 0.45); }
+.card:hover, .metrics > div:hover, .certs:hover, .timeline > li:hover, .stack-grid > div:hover, .service-list li:hover, .btn.ghost:hover { --sheen: 0.16; border-color: rgba(255, 90, 105, 0.45); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .nav-pill, .metrics > div, .certs, .timeline li, .card, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn { background: rgba(26, 6, 11, 0.9); }
+  .nav-pill, .metrics > div, .certs, .timeline > li, .card, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn { background: rgba(26, 6, 11, 0.9); }
 }
 
 /* ───────────── world layers ───────────── */
@@ -168,7 +168,7 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 .certs ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .certs li { padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255, 74, 92, .14); border: 1px solid rgba(255, 90, 105, .35); color: #ffd9dd; }
 .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 1180px; }
-.timeline li { display: grid; align-content: start; gap: 8px; padding: clamp(20px, 2.2vw, 28px); border-radius: var(--r-xl); }
+.timeline > li { display: grid; align-content: start; gap: 8px; padding: clamp(20px, 2.2vw, 28px); border-radius: var(--r-xl); }
 .timeline h3 { font-family: var(--display); font-weight: 600; font-size: clamp(22px, 2vw, 30px); line-height: 1.12; letter-spacing: -0.025em; }
 .timeline h3 em { display: block; margin-top: 2px; color: var(--red-hi); font-weight: 500; }
 .timeline p { color: #cdbfbc; font-size: 14px; max-width: 60ch; }
@@ -348,14 +348,14 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 .skip:focus { top: 12px; }
 
 /* glass surfaces: no blur filter while revealing (it is expensive on top of backdrop-filter) */
-.js :is(.card, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li)[data-r] { filter: none; }
+.js :is(.card, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li)[data-r] { filter: none; }
 
 /* lighter glass on phones and touch devices */
 @media (max-width: 960px), (pointer: coarse) {
-  .nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn { -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+  .nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn { -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .menu { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(26, 6, 11, .94); }
+  .nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .menu { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(26, 6, 11, .94); }
 }
 
 /* hero buttons: keep both on one line on desktop, stack on phones */
@@ -394,7 +394,7 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 .flip .flip-back { display: flex; align-items: stretch; padding: clamp(18px, 2vw, 26px); }
 .flip .flip-back-inner { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; max-width: none; justify-items: stretch; }
 .back-head { display: grid; gap: 4px; padding-right: 46px; }
-.back-head .label { padding-right: 0; font-size: 11px; letter-spacing: .12em; line-height: 1.5; }
+.back-head .label { padding-right: 0; font-size: 10px; letter-spacing: .12em; line-height: 1.5; }
 .back-head h4 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(18px, 1.6vw, 24px); line-height: 1.15; letter-spacing: -0.02em; }
 
 /* the cute scroller: slim glowing red thumb, soft fade where more content continues */
@@ -433,7 +433,7 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 /* ───────────── pro liquid glass ───────────── */
 :root { --glass-rim: linear-gradient(135deg, rgba(255,255,255,.8) 0%, rgba(255,255,255,.14) 20%, rgba(255,255,255,0) 48%, rgba(255,170,178,.16) 78%, rgba(255,255,255,.55) 100%); }
 /* thicker, clearer material: bright top edge, soft inner glow, deeper shadow for bigger surfaces */
-.nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn {
+.nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn {
   border: 0;
   background:
     radial-gradient(240px circle at var(--mx, 30%) var(--my, 0%), rgba(255,255,255,var(--sheen)), transparent 62%),
@@ -444,7 +444,7 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
     0 22px 50px -24px rgba(0,0,0,.85), 0 0 40px -24px rgba(225,30,55,.55);
 }
 /* specular rim: light catching the edge of the glass */
-.nav-pill::before, .metrics > div::before, .certs::before, .timeline li::before, .stack-grid > div::before, .service-list li::before, .btn.ghost::before, .menu-btn::before {
+.nav-pill::before, .metrics > div::before, .certs::before, .timeline > li::before, .stack-grid > div::before, .service-list li::before, .btn.ghost::before, .menu-btn::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: var(--glass-rim);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
 }
@@ -468,11 +468,11 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 .nav-links a, .brand, .metrics dd, .tags li, .chips li, .certs li { text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
 
 /* slow devices: lighter glass, no blur on the big surfaces */
-.lite .metrics > div, .lite .certs, .lite .timeline li, .lite .stack-grid > div, .lite .service-list li, .lite .btn.ghost, .lite .menu-btn { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(26, 6, 11, .84); }
+.lite .metrics > div, .lite .certs, .lite .timeline > li, .lite .stack-grid > div, .lite .service-list li, .lite .btn.ghost, .lite .menu-btn { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(26, 6, 11, .84); }
 .lite .nav-pill { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 
 @media (prefers-contrast: more) {
-  .nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn { background: rgba(20, 5, 9, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn { background: rgba(20, 5, 9, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .tags li, .chips li { border-color: rgba(255,255,255,.5); }
 }
 @media (prefers-reduced-motion: reduce) { .nav-pill { animation: none; } .btn:active { transform: none; } }
@@ -485,7 +485,7 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 
 /* ═════════ CLEAR LIQUID GLASS · --f is the user's "glass opacity" (0 = fully clear, 1 = frosted) ═════════ */
 :root { --f: 0; --glass-rim: linear-gradient(135deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.22) 18%, rgba(255,255,255,0) 46%, rgba(255,190,196,.22) 76%, rgba(255,255,255,.75) 100%); }
-.nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn {
+.nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn {
   background:
     radial-gradient(240px circle at var(--mx, 30%) var(--my, 0%), rgba(255,255,255,var(--sheen)), transparent 62%),
     linear-gradient(145deg, rgba(255,255,255,calc(.025 + .11 * var(--f))), rgba(255,255,255,calc(.008 + .03 * var(--f))) 44%, rgba(160,16,34,calc(.035 + .19 * var(--f))) 100%),
@@ -508,10 +508,10 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 /* text stays crisp on clear glass */
 .flip-front, .flip-back, .metrics, .certs, .timeline, .stack-grid, .service-list { text-shadow: 0 1px 14px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.5); }
 .lg-on .nav-pill.lg, .lg-on .btn.ghost.lg, .lg-on .flip-btn.lg, .lg-on .menu-btn.lg { background: linear-gradient(145deg, rgba(255,255,255,calc(.03 + .08 * var(--f))), rgba(255,255,255,calc(.01 + .02 * var(--f))) 46%, rgba(160,16,34,calc(.03 + .14 * var(--f))) 100%), rgba(18,4,8,calc(.4 * var(--f))); }
-.lite .metrics > div, .lite .certs, .lite .timeline li, .lite .stack-grid > div, .lite .service-list li, .lite .btn.ghost, .lite .menu-btn, .lite .card.flip, .lite #flip { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.lite .metrics > div, .lite .certs, .lite .timeline li, .lite .stack-grid > div, .lite .service-list li { background: rgba(26,6,11,calc(.25 + .6 * var(--f))); }
+.lite .metrics > div, .lite .certs, .lite .timeline > li, .lite .stack-grid > div, .lite .service-list li, .lite .btn.ghost, .lite .menu-btn, .lite .card.flip, .lite #flip { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lite .metrics > div, .lite .certs, .lite .timeline > li, .lite .stack-grid > div, .lite .service-list li { background: rgba(26,6,11,calc(.25 + .6 * var(--f))); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn { background: rgba(26,6,11,calc(.3 + .6 * var(--f))); }
+  .nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn { background: rgba(26,6,11,calc(.3 + .6 * var(--f))); }
 }
 @media (prefers-contrast: more) { .flip-face, .diagram { background: rgba(20,5,9,.94); } }
 
@@ -537,7 +537,7 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 /* ═════════ iOS-style liquid glass, pass 2 ═════════ */
 @property --ra { syntax: "<angle>"; inherits: true; initial-value: 135deg; }
 :root { --glass-rim: linear-gradient(var(--ra, 135deg), rgba(255,255,255,.95) 0%, rgba(255,255,255,.2) 18%, rgba(255,255,255,0) 46%, rgba(255,190,196,.2) 76%, rgba(255,255,255,.8) 100%); }
-.nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .card.flip, #flip, .glass-panel, .glass-btn, .flip-btn {
+.nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .card.flip, #flip, .glass-panel, .glass-btn, .flip-btn {
   transition: --sheen .5s var(--ease), --ra .45s var(--ease), border-color .5s, transform .6s cubic-bezier(.2,.9,.25,1.2), box-shadow .5s;
 }
 /* the lens: pressed glass swells and catches more light, like iOS */
@@ -569,8 +569,8 @@ main > .sec:not(.hero)::before, .work::before { content: ""; position: absolute;
 @media (prefers-reduced-motion: reduce) { .menu a { transition: none; opacity: 1; transform: none; } }
 
 /* ═════════ REAL GLASS (WebGL) · the DOM surfaces become transparent; the shader draws the glass, so there are no outline lines ═════════ */
-.gl-on :is(.nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .flip-btn, .glass-btn, .card.flip, #flip) { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.gl-on :is(.nav-pill, .metrics > div, .certs, .timeline li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .flip-btn, .glass-btn)::before { display: none; }
+.gl-on :is(.nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .flip-btn, .glass-btn, .card.flip, #flip) { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.gl-on :is(.nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .flip-btn, .glass-btn)::before { display: none; }
 .gl-on .flip-face, .gl-on .card.flip .flip-face { background: transparent; box-shadow: none; border-color: transparent; }
 .gl-on .flip-face::after { display: none; }
 .gl-on .diagram { background: rgba(6,2,3,.14); border-color: transparent; box-shadow: none; }
@@ -608,28 +608,76 @@ html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #ffc2c
 /* content fades out softly under the glass nav so its labels stay readable */
 .nav::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 118px; background: linear-gradient(to bottom, rgba(7,3,4,.94), rgba(7,3,4,.7) 45%, rgba(7,3,4,0)); pointer-events: none; z-index: -1; }
 
-/* scroll smoothness: decorative loops rest while scrolling */
-.is-scrolling .flip-face::before, .is-scrolling .flip-hint::before, .is-scrolling .scroll-cue i::after, .is-scrolling .scroll-hint i { animation-play-state: paused; }
+/* ═════════ PERFORMANCE PASS · keep scrolling at the screen's full refresh rate ═════════ */
+/* never animate a blur filter while revealing; opacity + position only */
+.js [data-r] { filter: none; }
+/* neon border: animated only on the card being hovered or flipped (desktop); static everywhere else */
+.flip-face::before { animation: none; }
+@media (hover: hover) and (pointer: fine) { .flip:hover .flip-face::before, .flip.is-flipped .flip-face::before { animation: spin 6s linear infinite; } }
+/* a mask on a scrolling container forces a re-raster every scroll frame; use a static inset shade instead */
+.scroller.overflow:not(.at-end) { -webkit-mask-image: none; mask-image: none; box-shadow: inset 0 -24px 18px -16px rgba(12, 3, 7, .9); }
+/* text shadows: small and cheap */
+.flip-front, .flip-back, .metrics, .certs, .timeline, .stack-grid, .service-list, .lede, .timeline p, .hero-sub, .service-list p, .stack-grid li, .card .flip-front > p:not(.label) { text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
+.metrics dt, .flip-copy h3 { text-shadow: none; }
+.hero-name, .hero-last, .metrics dt { filter: none; }
+.card.flip { contain: layout style; }
 
-/* ═════════ UX polish: bigger hit areas (same look), readable small text ═════════ */
-.flip-btn::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
-.glass-panel input[type=range] { box-sizing: content-box; border-block: 20px solid transparent; background-clip: padding-box; }
-@media (pointer: coarse) { .btn, .mail, .gp-reset { min-height: 44px; } .btn { justify-content: center; } .mail { display: block; padding-top: 6px; } }
-.rail span { font-size: 11px; }
-@media (pointer: coarse) { .menu-btn { min-width: 44px; min-height: 44px; } }
-@media (max-width: 600px) { .diagram text { font-size: 11.5px; } }
+/* cheap glass when the WebGL glass is not running (phones, tablets, no WebGL, reduced transparency): no backdrop-filter at all */
+html:not(.gl-on) :is(.nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn, .flip-btn, .glass-btn, .card.flip, #flip) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:not(.gl-on) :is(.nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn) {
+  background: linear-gradient(150deg, rgba(255,255,255,calc(.10 + .08 * var(--f))), rgba(255,255,255,.02) 45%, rgba(160,16,34,calc(.16 + .2 * var(--f))) 100%), rgba(18,4,8,calc(.34 + .45 * var(--f)));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 0 1px rgba(255,255,255,.07);
+}
+html:not(.gl-on) :is(.nav-pill, .metrics > div, .certs, .timeline > li, .stack-grid > div, .service-list li, .btn.ghost, .menu-btn)::before { display: none; }
+html:not(.gl-on) .flip-face, html:not(.gl-on) .card.flip .flip-face { background: linear-gradient(150deg, rgba(255,255,255,calc(.07 + .06 * var(--f))), rgba(255,255,255,.015) 45%, rgba(150,14,32,calc(.14 + .2 * var(--f))) 100%), rgba(16,4,8,calc(.34 + .45 * var(--f))); border-color: rgba(255,255,255,.08); }
+html:not(.gl-on) .flip-face::after { display: none; }
+html:not(.gl-on) .glass-btn { background: rgba(18,4,8,.6); }
 
-/* ═════════ mobile hardening ═════════ */
-/* a fixed 100%-high canvas resizes whenever the mobile URL bar shows/hides, stretching the bitmap and drifting the glass off its elements;
-   the large-viewport height never changes (desktop: identical to 100%) */
-#world, .veil { height: 100vh; height: 100lvh; }
-/* flipping must not depend on backface-visibility alone (browsers drop it when the GPU process falls back):
-   the hidden face is also visibility:hidden from half-way through the turn */
-.flip .flip-front, .flip .flip-back { transition: visibility 0s linear .5s; }
-.flip:not(.is-flipped) .flip-back, .flip.is-flipped .flip-front { visibility: hidden; }
-.flip.is-flipped .flip-back, .flip:not(.is-flipped) .flip-front { visibility: visible; transition-delay: 0s; }
-@media (prefers-reduced-motion: reduce) { .flip .flip-front, .flip .flip-back { transition-delay: 0s !important; } }
-/* the face that is turned away does no animation work */
-.flip.is-flipped .flip-front::before, .flip:not(.is-flipped) .flip-back::before { animation-play-state: paused; }
-/* no grey tap flash on controls */
-.flip, .btn, button, a { -webkit-tap-highlight-color: transparent; }
+/* phones and tablets: strip every expensive paint effect */
+@media (max-width: 960px), (pointer: coarse) {
+  .flip-front, .flip-back, .metrics, .certs, .timeline, .stack-grid, .service-list, .lede, .timeline p, .hero-sub, .service-list p, .stack-grid li, .card .flip-front > p:not(.label) { text-shadow: none; }
+  .flip-face, .card.flip .flip-face { box-shadow: inset 0 1px 0 rgba(255,255,255,.28); }
+  .flip-face::before { animation: none !important; }
+  .nav-pill { animation: none; }
+  .nav::before { height: 90px; }
+  .scroller { -webkit-overflow-scrolling: touch; }
+  .btn:active, .btn.ghost:active, .menu-btn:active, .flip-btn:active, .glass-btn:active { transition-duration: .1s; }
+}
+/* the "flip" hint dot pulses with opacity (compositor-only) instead of an animated box-shadow (repaints every frame) */
+.flip-hint::before { animation: pulse-dot 2s ease-in-out infinite; box-shadow: 0 0 8px 2px rgba(255, 74, 92, .55); }
+@keyframes pulse-dot { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .flip-hint::before { animation: none; } }
+
+/* ═════════ content update: About, experience, approach, expertise, services, contact ═════════ */
+.hero-stack { color: var(--red-hi); }
+.approach { gap: clamp(30px, 5vh, 56px); }
+.sub-h { margin: 0 0 12px; font-family: var(--display); font-weight: 600; font-size: clamp(22px, 2.2vw, 32px); letter-spacing: -0.025em; line-height: 1.15; }
+.about-copy, .exp-h, .timeline, .certs.how { max-width: 1180px; }
+.about-cols { columns: 2; column-gap: clamp(28px, 4vw, 56px); }
+.about-cols p { break-inside: avoid; margin: 0 0 14px; font-size: 14.5px; color: #dccfcc; line-height: 1.65; }
+.exp-h { margin-bottom: -12px; }
+.timeline h6 { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--red-hi); }
+.timeline .points { grid-template-columns: 1fr; gap: 6px; }
+.timeline .points li { font-size: 13px; line-height: 1.5; padding: 2px 0 2px 22px; color: #e3d5d2; }
+.timeline .points li::before { left: 3px; }
+.certs .cert { display: grid; gap: 2px; }
+.certs .cert b { font-size: 14px; font-weight: 700; }
+.certs .cert span { font-size: 12.5px; color: var(--mute); }
+.inline-link { width: fit-content; font-size: 12.5px; font-weight: 700; color: var(--red-hi); }
+.inline-link i { font-style: normal; }
+.certs.how { gap: 12px; padding: clamp(20px, 2.4vw, 30px); border-radius: var(--r-xl); }
+.certs.how p { font-size: 14px; color: #dccfcc; }
+.certs.how .points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; }
+.certs.how .points li { padding: 2px 0 2px 24px; border: 0; border-radius: 0; background: none; font-size: 13.5px; font-weight: 400; color: #e6d8d5; }
+.certs.how .points li::before { left: 4px; }
+.back-p { margin: 0; font-size: 13px; line-height: 1.55; color: #e6d8d5; }
+.flip-copy h3.long { font-size: clamp(22px, 2.5vw, 36px); line-height: 1.1; }
+.stack-grid { max-width: 1180px; }
+.stack-grid .chips li { font-size: 11px; }
+@media (min-width: 1280px) { .stack-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1260px; } }
+.contact .lede { max-width: 64ch; }
+.loc { margin-top: -6px; }
+@media (max-width: 960px) { .about-cols { columns: 1; } .certs.how .points { grid-template-columns: 1fr; } }
+
+/* long statement headline in About: smaller than the one-line section titles */
+.display.sm { font-size: clamp(28px, 3.7vw, 58px); line-height: 1.08; letter-spacing: -0.03em; }

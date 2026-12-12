@@ -109,23 +109,30 @@
     "  gl_FragColor = vec4(c, 1.); }"
   ].join("\n");
   var COMP_F = [
-    "uniform sampler2D tScene, tB0, tB1, tB2; uniform float uBloom, uExpo, uTime, uFade, uGrain; uniform vec2 uRes;",
+    "uniform sampler2D tScene, tB0, tB1, tB2; uniform float uBloom, uExpo, uTime, uFade, uGrain; uniform vec2 uRes; uniform vec3 uBW;",
     "uniform vec4 uG[32]; uniform float uGR[32]; uniform float uGA[32]; uniform int uGN; uniform float uRefr, uRain, uFrost, uLight, uDPR, uBezel; uniform vec2 uPtr; varying vec2 vUv;",
     "float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }",
     "vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }",
-    "vec3 bloomAt(vec2 uv){ return (texture2D(tB0, uv).rgb*.55 + texture2D(tB1, uv).rgb*.8 + texture2D(tB2, uv).rgb*1.1)*uBloom; }",
+    "vec3 bloomAt(vec2 uv){ vec3 b = texture2D(tB0, uv).rgb*uBW.x; if (uBW.y > 0.) b += texture2D(tB1, uv).rgb*uBW.y + texture2D(tB2, uv).rgb*uBW.z; return b*uBloom; }",
     "vec3 gradeAt(vec2 uv){ vec3 c = texture2D(tScene, uv).rgb + bloomAt(uv); return pow(aces(c*uExpo), vec3(1./2.2)); }",
     "float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }",
     "void main(){",
-    "  vec2 d0 = vUv - .5; float r2 = dot(d0, d0); vec2 ca = d0*r2*.012;",
+    "  vec2 d0 = vUv - .5; float r2 = dot(d0, d0);",
+    "#ifdef LOWEND",
+    "  vec3 c = texture2D(tScene, vUv).rgb + bloomAt(vUv);",
+    "#else",
+    "  vec2 ca = d0*r2*.012;",
     "  vec3 c = vec3(texture2D(tScene, vUv + ca).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv - ca).b) + bloomAt(vUv);",
+    "#endif",
     "  c = pow(aces(c*uExpo), vec3(1./2.2));",
+    "#ifndef LOWEND",
     "  vec2 px = gl_FragCoord.xy; float inside = -1.; vec2 gp = vec2(0.); vec4 gg = vec4(0.); float gr = 0., ga = 1., shadow = 0.;",
     "  for (int i = 0; i < 32; i++) {",
     "    if (i >= uGN) break;",
-    "    vec4 g = uG[i]; vec2 p = px - g.xy; float sd = sdRR(p, g.zw, uGR[i]);",
+    "    vec4 g = uG[i]; vec2 p = px - g.xy; vec2 q0 = abs(p) - g.zw; if (max(q0.x, q0.y) > 60.*uDPR) continue;",
+    "    float sd = sdRR(p, g.zw, uGR[i]);",
     "    if (sd < 0.) { inside = float(i); gp = p; gg = g; gr = uGR[i]; ga = uGA[i]; }",
-    "    else if (abs(p.x) < g.z + 160.*uDPR && abs(p.y) < g.w + 160.*uDPR) { float s = sdRR(p + vec2(0., 9.*uDPR), g.zw, uGR[i]); shadow = max(shadow, exp(-max(s, 0.)/(20.*uDPR))*.36*uGA[i]); }",
+    "    else { float s = sdRR(p + vec2(0., 9.*uDPR), g.zw, uGR[i]); shadow = max(shadow, exp(-max(s, 0.)/(20.*uDPR))*.36*uGA[i]); }",
     "  }",
     "  if (inside >= 0.) {",
     "    float depth = -sdRR(gp, gg.zw, gr);",
@@ -155,6 +162,7 @@
     "    col = mix(col, col*.55 + vec3(.05, .008, .016), clamp(uFrost*.85, 0., 1.));",
     "    c = mix(c, col, smoothstep(0., 1.5*uDPR, depth)*ga);",
     "  } else c *= 1. - shadow;",
+    "#endif",
     "  float v = smoothstep(1.0, .2, length(d0*vec2(1., .92))*1.3); c *= mix(.5, 1., v);",
     "  float g2 = hash(vUv*uRes + fract(uTime*24.)*97.) - .5; c += g2*uGrain;",
     "  gl_FragColor = vec4(c*uFade, 1.); }"
@@ -217,10 +225,9 @@
 
     var isGL2 = renderer.capabilities.isWebGL2;
     var floatOK = isGL2 && (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float"));
-    var maxPR = mobile ? 1.25 : 1.5;
-    var pr = Math.min(window.devicePixelRatio || 1, maxPR);
+    var pr = mobile ? Math.min(window.devicePixelRatio || 1, .62) : Math.min(window.devicePixelRatio || 1, 2);
     var prQ = /[?&]pr=([0-9.]+)/.exec(location.search); if (prQ) pr = Math.max(.2, parseFloat(prQ[1]) || pr); /* test/debug: render at a lower resolution */
-    var quality = { pr: pr, bloomLevels: mobile ? 2 : 3, bloomEvery: mobile ? 2 : 1 };
+    var quality = { pr: pr, bloomLevels: mobile ? 1 : 3 }, floorPR = mobile ? .38 : .8, stepPR = mobile ? .08 : .25, targetMs = opts.targetMs || 16.7;
 
     var scene = new T.Scene();
     var camera = new T.PerspectiveCamera(40, 1, 0.5, 1400);
@@ -245,7 +252,7 @@
 
     /* circuit-board floor and a fainter ceiling */
     var ckt = [];
-    [{ y: -14, i: 1 }, { y: 48, i: .4 }].forEach(function (L, k) {
+    (mobile ? [{ y: -14, i: 1 }] : [{ y: -14, i: 1 }, { y: 48, i: .4 }]).forEach(function (L, k) {
       var m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uTime: U.time, uI: { value: L.i }, uCam: U.cam, uColor: { value: new T.Color(1, .2, .26) } }, vertexShader: CKT_V, fragmentShader: CKT_F });
       var mesh = new T.Mesh(new T.PlaneGeometry(1700, 1700, 1, 1), m);
       mesh.rotation.x = -Math.PI / 2; mesh.position.y = L.y; mesh.frustumCulled = false; mesh.renderOrder = k; scene.add(mesh); ckt.push({ mesh: mesh, base: L.i });
@@ -357,15 +364,16 @@
     var GMAX = 32, GU = { uG: { value: [] }, uGR: { value: new Float32Array(GMAX) }, uGA: { value: new Float32Array(GMAX) }, uGN: { value: 0 }, uRefr: { value: .6 }, uRain: { value: .3 }, uFrost: { value: 0 }, uLight: { value: .8 }, uDPR: { value: 1 }, uBezel: { value: 24 }, uPtr: { value: new T.Vector2(-5000, 5000) } };
     for (var gi = 0; gi < GMAX; gi++) GU.uG.value.push(new T.Vector4());
     var glassCfg = { refr: .6, rain: .3, frost: 0, light: .8 }, glassLite = false;
-    var compMat = fsMat(COMP_F, { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: P.uBloom, uExpo: P.uExpo, uTime: U.time, uFade: P.uFade, uGrain: P.uGrain, uRes: P.uRes, uG: GU.uG, uGR: GU.uGR, uGA: GU.uGA, uGN: GU.uGN, uRefr: GU.uRefr, uRain: GU.uRain, uFrost: GU.uFrost, uLight: GU.uLight, uDPR: GU.uDPR, uBezel: GU.uBezel, uPtr: GU.uPtr });
+    var compMat = fsMat(COMP_F, { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, uBW: { value: quality.bloomLevels > 1 ? new T.Vector3(.55, .8, 1.1) : new T.Vector3(1.5, 0, 0) }, uBloom: P.uBloom, uExpo: P.uExpo, uTime: U.time, uFade: P.uFade, uGrain: P.uGrain, uRes: P.uRes, uG: GU.uG, uGR: GU.uGR, uGA: GU.uGA, uGN: GU.uGN, uRefr: GU.uRefr, uRain: GU.uRain, uFrost: GU.uFrost, uLight: GU.uLight, uDPR: GU.uDPR, uBezel: GU.uBezel, uPtr: GU.uPtr });
+    if (mobile) { compMat.defines = { LOWEND: 1 }; compMat.needsUpdate = true; }
     var sceneRT, rtBright, tmpRT = [], blurRT = [], rtType = floatOK ? T.HalfFloatType : T.UnsignedByteType;
     function mkRT(w, h, depth, samples) { return new T.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), { type: rtType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: !!depth, stencilBuffer: false, samples: samples || 0 }); }
     function buildTargets(w, h) {
       [sceneRT, rtBright].concat(tmpRT, blurRT).forEach(function (r) { if (r) r.dispose(); });
       tmpRT = []; blurRT = [];
-      sceneRT = mkRT(w, h, true, isGL2 && !mobile ? 2 : 0);
+      sceneRT = mkRT(w, h, true, isGL2 && !mobile ? 4 : 0);
       rtBright = mkRT(w / 2, h / 2, false);
-      for (var l = 0; l < 3; l++) { var d = Math.pow(2, l + 1); tmpRT.push(mkRT(w / d, h / d, false)); blurRT.push(mkRT(w / d, h / d, false)); }
+      for (var l = 0; l < quality.bloomLevels; l++) { var d = Math.pow(2, l + 1); tmpRT.push(mkRT(w / d, h / d, false)); blurRT.push(mkRT(w / d, h / d, false)); }
     }
     var W = 1, H = 1;
     function resize() {
@@ -373,13 +381,13 @@
       renderer.setPixelRatio(quality.pr); renderer.setSize(W, H, false);
       var bw = Math.floor(W * quality.pr), bh = Math.floor(H * quality.pr);
       camera.aspect = W / H; camera.updateProjectionMatrix();
-      P.uRes.value.set(bw, bh); U.pr.value = quality.pr; GU.uDPR.value = quality.pr; buildTargets(bw, bh); bloomDirty = true;
+      P.uRes.value.set(bw, bh); U.pr.value = quality.pr; GU.uDPR.value = quality.pr; buildTargets(bw, bh);
     }
     function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(qScene, qCam); }
 
     /* ───────────── per-frame ───────────── */
     var right = new T.Vector3(), up = new T.Vector3(0, 1, 0), fwd = new T.Vector3();
-    var frames = 0, ema = 16, lastFade = 0, bloomDirty = true, bloomTick = 0;
+    var frames = 0, ema = 16, lastFade = 0;
 
     function render(dt, state, opts2) {
       opts2 = opts2 || {}; renderer.info.reset();
@@ -440,34 +448,24 @@
       if (P.uFade.value < 1) P.uFade.value = clamp(P.uFade.value + dt * 1.1, 0, 1);
 
       renderer.setRenderTarget(sceneRT); renderer.clear(); renderer.render(scene, camera);
-      /* bloom is soft and slow-changing: on phones it is rebuilt every 2nd frame (every 3rd while scrolling) and the last result reused.
-         That removes 7 of the 9 render-target passes on those frames (tile-based GPUs pay for every pass) with no visible difference */
-      var bStep = !mobile ? 1 : (opts2 && opts2.scrolling ? Math.max(3, quality.bloomEvery) : quality.bloomEvery);
-      if (bloomDirty || bStep <= 1 || (++bloomTick % bStep) === 0) {
-        bloomDirty = false;
-        brightMat.uniforms.tScene.value = sceneRT.texture; pass(brightMat, rtBright);
-        var src = rtBright.texture;
-        for (var l = 0; l < 3; l++) {
-          var tr = tmpRT[l], br = blurRT[l];
-          blurMat.uniforms.tMap.value = src; blurMat.uniforms.uDir.value.set(1 / tr.width, 0); pass(blurMat, tr);
-          blurMat.uniforms.tMap.value = tr.texture; blurMat.uniforms.uDir.value.set(0, 1 / br.height); pass(blurMat, br);
-          src = br.texture;
-        }
+      brightMat.uniforms.tScene.value = sceneRT.texture; pass(brightMat, rtBright);
+      var src = rtBright.texture;
+      for (var l = 0; l < quality.bloomLevels; l++) {
+        var tr = tmpRT[l], br = blurRT[l];
+        blurMat.uniforms.tMap.value = src; blurMat.uniforms.uDir.value.set(1 / tr.width, 0); pass(blurMat, tr);
+        blurMat.uniforms.tMap.value = tr.texture; blurMat.uniforms.uDir.value.set(0, 1 / br.height); pass(blurMat, br);
+        src = br.texture;
       }
-      compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = blurRT[0].texture; compMat.uniforms.tB1.value = blurRT[1].texture; compMat.uniforms.tB2.value = blurRT[2].texture;
+      compMat.uniforms.tScene.value = sceneRT.texture; compMat.uniforms.tB0.value = blurRT[0].texture; compMat.uniforms.tB1.value = blurRT[Math.min(1, blurRT.length - 1)].texture; compMat.uniforms.tB2.value = blurRT[Math.min(2, blurRT.length - 1)].texture;
       pass(compMat, null);
 
       frames++; ema = lerp(ema, dt * 1000, .05);
-      /* a shader that fails to link on a GPU would leave a black screen: detect it on the first frames and hand over to the DOM glass */
-      if ((frames === 3 || frames === 12 || frames === 60) && renderer.info.programs && renderer.info.programs.some(function (p) { return p.diagnostics && p.diagnostics.runnable === false; }) && opts.onFail) opts.onFail("shader");
-      if (mobile && frames > 40 && frames - lastFade > 45 && ema > 21 && quality.bloomEvery < 3) { quality.bloomEvery = 3; lastFade = frames; }  /* first step: cheaper bloom, no resize hitch */
-      else if (frames > (mobile ? 40 : 90) && frames - lastFade > (mobile ? 45 : 90) && ema > (mobile ? 21 : 30) && quality.pr > .8) { quality.pr = Math.max(.8, quality.pr - .25); lastFade = frames; resize(); if (opts.onSlow) opts.onSlow(); }
+      if (frames > 60 && frames - lastFade > 60 && ema > targetMs * 1.45 && quality.pr > floorPR) { quality.pr = Math.max(floorPR, quality.pr - stepPR); lastFade = frames; resize(); if (opts.onSlow) opts.onSlow(); }
     }
 
     resize();
     return {
       resize: resize, render: render,
-      stats: function () { var i = renderer.info.render; return { pr: quality.pr, bloomEvery: quality.bloomEvery, calls: i.calls, tris: i.triangles, ema: ema }; },
       setPointer: function (x, y) { pointer.x = x; pointer.y = y; },
       setHover: function (i) { hover = i; },
       /* real glass: list of {x,y,w,h,r,a} in CSS pixels (top-left origin) */

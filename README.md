@@ -1,4 +1,4 @@
-# Sai Sravan Oleti — Portfolio · Release 1.4
+# Sai Sravan Oleti — Portfolio · Release 1.6
 
 Static site (no framework): HTML + minified CSS/JS + Three.js. Everything is local, with no third-party requests.
 
@@ -26,6 +26,15 @@ This regenerates `css/main.min.css` and `js/app.min.js` (what the page loads).
 - 3D background and per-chapter colours: `src/js/world.js` (`SHOTS` table)
 - Resume: replace `Saisravan_Oleti_Resume.pdf` (keep the file name)
 
+## Content update (1.6)
+All copy now comes from the portfolio data file: hero, About, experience, four featured projects plus the Agentforce card, eight skill groups, "What I enjoy building", "How I approach development" and Let's Connect. Nothing was added that the data file does not state.
+
+## Performance (1.5)
+- Phones and tablets: the 3D background renders at about 0.6x resolution at 30 fps with a lighter bloom, the glass shader is skipped (a cheap gradient glass is used instead), SVG wire animations are frozen, and the card borders are static. The page itself still scrolls at the screen's full refresh rate.
+- Desktop: the neon card border animates only on the hovered or flipped card; no blur filters or masks run during scrolling; the glass shader skips pixels far from any glass surface.
+- Every device: resolution lowers itself automatically if frames start to drop.
+- Debug: add `?pr=0.5` to the URL to force a render resolution.
+
 ## What changed in 1.1
 - All six project cards now carry the full project documentation on their backs (fixed card height, glowing scrollbar); the last card’s back is the Agentforce learning section.
 - **Real glass.** Every card, tile, menu and button is rendered as a refractive lens inside the WebGL scene (rounded lens bezel, rainbow dispersion, frost, specular light that follows the pointer), so there are no outline lines and it works in every browser with WebGL, not only Chrome. The droplet button (top right) opens four sliders: Refraction, Rainbow, Frost (0 = fully clear, the default) and Light. Settings are remembered. Browsers without WebGL fall back to a CSS blur version, and slow devices automatically switch rainbow off.
@@ -37,20 +46,3 @@ Rendering: about 35 draw calls per frame, frame rate capped near 60 (50 on phone
 
 ## Credits
 Scroll-world architecture follows MengTo/Skills (MIT). Three.js r149 (MIT, `js/three.LICENSE.txt`). Font: Geist (SIL Open Font Licence).
-
-## Mobile hardening (release 1.4-smooth)
-- `#world`/`.veil` use `100lvh`: the canvas no longer resizes with the mobile URL bar (glass stays aligned).
-- Card faces swap `visibility` mid-flip, so a browser that drops `backface-visibility` can never show both faces.
-- Hover-flip needs `(hover: hover) and (pointer: fine)`; phones that report touches as "mouse" no longer flip cards.
-- Phone frame pacing: no more halving of the frame rate on 60/90/120 Hz screens; quality-drop thresholds are per device class.
-- WebGL failure (link error, lost context, render exception) falls back to the DOM glass instead of leaving bare text.
-- Looping decorative animations pause while scrolling and on the card face that is turned away.
-- Note: `js/app.min.js` and `css/main.min.css` were patched to match `src/` (build tooling was unavailable); `npm run build` regenerates them from `src/`.
-
-## v1.5 – smoothness release
-- **Cache-proof assets:** `index.html` loads `css/main.min.css?v=1.5.0`, `js/app.min.js?v=1.5.0`, `js/three.min.js?v=1.5.0`. Bump the `?v=` on every deploy so phones never keep an old bundle (the server caches /js and /css for 7 days).
-- **Bloom reuse on phones:** bloom is rebuilt every 2nd frame (every 3rd while scrolling) and reused in between, removing 7 of the 9 render passes on those frames. Desktop renders bloom every frame as before.
-- **Staged governor:** if a phone still runs slow, the first step is cheaper bloom (no resize hitch), then resolution steps down.
-- **Scroll lead:** the glass is positioned from main-thread measurements while the DOM scrolls on the compositor, so it trailed the text. The lenses are now nudged by the scroll velocity × `LEAD_MS` (default 9 ms; `position:fixed` elements are not shifted). Tune live with `?lead=0` (off) … `?lead=16`.
-- **Live diagnostics:** open the site with `?perf` for an on-screen overlay: render fps, JS ms/frame, resolution, bloom cadence, draw calls, scroll state.
-- `js/app.min.js` in this zip is the concatenated source (world+glass+main+scroll); run `npm install && npm run build` to minify it.

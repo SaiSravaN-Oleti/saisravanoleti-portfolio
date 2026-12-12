@@ -1,6 +1,6 @@
 {
   "name": "sai-sravan-oleti-portfolio",
-  "version": "1.5.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Portfolio of Sai Sravan Oleti, Senior Salesforce Developer",
   "scripts": { "build": "node build.mjs", "start": "npx serve ." },
